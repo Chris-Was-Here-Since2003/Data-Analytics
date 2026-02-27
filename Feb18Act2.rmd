@@ -106,7 +106,7 @@ leaflet() %>%
   addMarkers(
     lng = 124.8811,
     lat = 10.8625,
-    popup = "Leyte"
+    popup = "Leyte, Philippines"
   )
 ```
 
