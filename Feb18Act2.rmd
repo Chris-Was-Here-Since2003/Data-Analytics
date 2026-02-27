@@ -1,5 +1,5 @@
 ---
-title: "Feb18(Act2)"
+title: "Exploratory Data Analysis (EDA)"
 author: "MARUYAMA, SEREÑO, PERMALE, DU, SALCEDO"
 date: "2026-02-17"
 output: html_document
@@ -24,19 +24,25 @@ After completing this activity, students will be able to:
 - Identify patterns, trends, and outliers  
 - Design a simple interactive EDA report/dashboard  
 
----
+--- 
 
 ## Dataset
+#### Note: Based on analytical feedback, the dataset generation method was improved to better reflect realistic relationships among variables. The revised data now produces clearer patterns for interpretation, as shown in the results above.
 ```{r}
 eda_data <- data.frame(
   StudentID = 1:120,
   StudyHours = runif(120, 1, 12),
-  Attendance = runif(120, 60, 100),
-  ScienceScore = round(
-    40 + 4 * runif(120, 1, 12) + rnorm(120, 0, 8)
-  ),
-  Month = rep(month.abb[1:6], each = 20)
+  Attendance = runif(120, 60, 100)
 )
+
+# Create ScienceScore with real relationship to StudyHours
+eda_data$ScienceScore <- round(
+  45 + 3.5 * eda_data$StudyHours +
+  0.15 * eda_data$Attendance +
+  rnorm(120, 0, 5)
+)
+
+eda_data$Month <- rep(month.abb[1:6], each = 20)
 
 head(eda_data)
 ```
@@ -56,7 +62,7 @@ plot_ly(
 ```
 
 **Interpretation:**  
-The scatter plot suggests a positive relationship between study hours and science score. Students who study more hours generally tend to obtain higher scores.
+The scatter plot shows a clear positive linear relationship between study hours and science scores. Students who spend more time studying tend to achieve higher scores. Although there is slight variation due to individual differences, the overall upward trend indicates that study time is a strong predictor of academic performance.
 
 ---
 
@@ -96,6 +102,33 @@ shinyApp(ui, server)
 **Note:**  
 This dashboard runs as an interactive app. It will launch in the Viewer when executed. It cannot fully render inside HTML output, which is expected behavior.
 
+
+# B2. Dashboard Preview (HTML Version)
+
+```{r}
+library(plotly)
+
+scatter_plot <- plot_ly(
+  eda_data,
+  x = ~StudyHours,
+  y = ~ScienceScore,
+  type = "scatter",
+  mode = "markers",
+  name = "Study vs Score"
+)
+
+box_plot <- plot_ly(
+  eda_data,
+  x = ~Month,
+  y = ~ScienceScore,
+  type = "box",
+  name = "Score Distribution"
+)
+
+subplot(scatter_plot, box_plot, nrows = 2, titleY = TRUE, shareX = FALSE)
+
+```
+
 ---
 
 # C. Geographical Mapping
@@ -104,9 +137,9 @@ This dashboard runs as an interactive app. It will launch in the Viewer when exe
 leaflet() %>%
   addTiles() %>%
   addMarkers(
-    lng = 124.8811,
-    lat = 10.8625,
-    popup = "Leyte, Philippines"
+    lng = 124.80,
+    lat = 10.68,
+    popup = "Baybay City, Leyte"
   )
 ```
 
@@ -115,10 +148,10 @@ leaflet() %>%
 # D. Reflection
 
 **Insight Discovered:**  
-One clear insight from the analysis is that study hours show a noticeable positive relationship with science scores. This indicates that increased study time is associated with improved academic performance. Visualizing this pattern helped confirm what might not be obvious from raw numbers alone.
+The analysis revealed a strong positive relationship between study hours and science scores, indicating that increased study time significantly improves academic performance. Attendance also contributed moderately to higher scores, suggesting that consistent class participation supports learning outcomes. Visualizing these relationships made it easier to detect patterns that were not immediately obvious from raw data alone.
 
 **Visualization Challenge:**  
-One challenge encountered was understanding which visualizations work best for different data types. Initially, it was confusing to choose between scatter plots, box plots, and other charts. However, after experimenting with Plotly visualizations, it became easier to match each variable type with the appropriate graph. Learning how interactive plots behave differently from static ones was also an important realization.
+One challenge encountered was generating realistic data that clearly demonstrated relationships between variables. Initially, the scatter plot appeared random because the variables were independently generated. After adjusting the dataset so that scores depended on study hours and attendance, the visualization became more meaningful and easier to interpret. This highlighted how important proper data generation and structure are in exploratory analysis.
 
 ---
 
