@@ -1,0 +1,194 @@
+---
+title: "ClassGroup2-CanvasGroup8"
+author: "MARUYAMA, SEREÑO, PERMALE, DU, SALCEDO"
+date: "2026-02-08"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+set.seed(28)
+```
+
+```{r}
+# Create dataset
+activity_data <- data.frame(
+  StudyHours = rnorm(60, mean = 6, sd = 2),
+  Attendance = rnorm(60, mean = 85, sd = 8),
+  Score = rnorm(60, mean = 78, sd = 7),
+  Gender = sample(c("Male", "Female"), 120, replace = TRUE),
+  Group = sample(c("Group 1", "Group 2", "Group 3"), 120, replace = TRUE)
+)
+```
+
+### Preview first 6 rows
+```{r}
+head(activity_data)
+```
+
+
+
+
+#### A. Summary Statistics – Interpretation
+```{r}
+summary(activity_data)
+```
+##### What is the average for each numerical variable?
+###### The average StudyHours is approximately 5.727, Attendance is around 84.41,and Score is around 76.89.
+
+##### Which numerical variable shows the greatest variability?
+###### Attendance shows the greatest variability because it has the largest spread between minimum and maximum values.
+
+##### Are there any unusual minimum or maximum values?
+###### No extreme or unusual minimum or maximum values are observed; the values fall within reasonable ranges.
+
+
+
+
+
+
+#### B. Run str(activity_data)
+```{r}
+str(activity_data)
+```
+
+
+##### What is the object class?
+###### The object class is a data frame.
+
+##### What are the dimensions?
+###### The dataset contains 120 observations and 5 variables.
+
+##### What are the variable list?
+###### StudyHours, Attendance, Score, Gender, and Group.
+
+##### What are the data types?
+###### Numeric variables: StudyHours, Attendance, Score.
+###### Character variables: Gender and Group.
+
+
+
+
+
+
+#### C. Estimate the probability that a student scores above 85.
+```{r}
+mean(activity_data$Score > 85)
+```
+
+##### Is this a theoretical or empirical probability? Explain.
+###### This is an empirical probability because it is computed using observed sample data rather than a theoretical probability model.
+
+
+
+
+
+
+
+
+#### D. Visualize the distribution of scores using hist(activity_data$Score).
+
+```{r histogram, fig.width=8, fig.height=5, fig.align='center', dpi=300, out.width='0.9\\linewidth'}
+# Reset plot params first
+par(mar = c(5.1, 4.5, 3.5, 2.1))  # Wider margins: bottom,left,top,right
+hist(activity_data$Score,
+     main = "Distribution of Scores",
+     xlab = "Score",
+     ylab = "Frequency",
+     cex.main = 1.2,
+     cex.lab = 1.1, cex.axis = 0.9,
+     col = "skyblue",
+     border = "black",
+     breaks = 10,
+     mgp = c(2.5, 1, 0))  # More space for labels
+```
+
+
+
+##### Does the distribution appear approximately normal?
+###### The distribution appears approximately normal.
+
+##### Is the normal distribution a reasonable assumption?
+###### Yes, assuming a normal distribution is reasonable based on the symmetric shape observed in the histogram.
+
+
+
+
+
+
+
+
+#### E. Identify the theoretical expectation and variance of variable score.
+```{r}
+mean(activity_data$Score)
+```
+
+
+```{r}
+var(activity_data$Score)
+```
+
+##### Are these exact values or estimates? Why?
+###### These values are estimates because they are calculated from sample data rather than the entire population.
+
+
+
+#### F. Compute the correlation matrix for the numerical variables and interpret the results.
+```{r}
+cor(activity_data[, c("StudyHours", "Attendance", "Score")])
+```
+
+##### The correlations among StudyHours, Attendance, and Score are relatively weak, indicating that there is no strong linear relationship between these variables in this dataset.
+
+
+```{r}
+par(mar=c(5,5,3,1))
+
+boxplot(Score ~ Group,
+        data = activity_data,
+        main = "Score Distribution by Group",
+        xlab = "Group",
+        ylab = "Score",
+        col = c("lightblue","lightgreen","lightpink"),
+        border = "black",
+        cex.main = 1.2,
+        cex.lab = 1,
+        cex.axis = 0.9)
+
+
+```
+
+#### Interpretation
+##### The boxplot compares the distribution of Scores across the three groups. The medians appear close to each other, and the interquartile ranges overlap substantially. This visual evidence supports the ANOVA test result, which indicated no statistically significant difference in mean scores among the groups (p > 0.05). Therefore, group membership does not appear to meaningfully affect student scores in this dataset.
+
+
+
+#### G. Run the oneway.test. Are the mean Scores significantly different among Groups?
+```{r}
+oneway.test(Score ~ Group, data = activity_data)
+```
+
+##### What is the p-value?
+###### The p-value is 0.575.
+
+##### At Alpha = 0.05, what is your decision?
+###### Fail to reject the null hypothesis.
+
+##### State your conclusion in words.
+###### There is no significant difference in mean scores among the groups.
+
+
+
+
+
+
+#### H. Run the chisq.test. Is there a significant association between Gender and Group?
+```{r}
+chisq.test(table(activity_data$Gender, activity_data$Group))
+```
+
+##### There is no significant association between Gender and Group since the p-value is greater than 0.05.
+
+
+
