@@ -1,0 +1,174 @@
+library(shiny)
+library(shinydashboard)
+library(tidyverse)
+library(cluster)
+library(factoextra)
+library(DT)
+shinyApp(ui, server)
+
+# --- DATA PREPARATION ---
+path <- "~/Downloads/Mall_Customers.csv"
+mall_data <- read.csv(path)
+
+# UI -------------------------------------------------------------
+
+ui <- dashboardPage(
+  dashboardHeader(title = "Customer Segmentation"),
+  
+  dashboardSidebar(
+    sliderInput("clusters",
+                "Select Number of Clusters (k):",
+                min = 2,
+                max = 10,
+                value = 5), # Default to 5 as it's common for this dataset
+    
+    actionButton("run", "Run Clustering"),
+    br(), br(),
+    
+    downloadButton("downloadData", "Download Cluster Summary")
+  ),
+  
+  dashboardBody(
+    fluidRow(
+      valueBoxOutput("avgSil"),
+      valueBoxOutput("totalObs")
+    ),
+    
+    fluidRow(
+      box(
+        title = "Silhouette Score Interpretation Scale",
+        width = 12,
+        status = "primary",
+        solidHeader = TRUE,
+        HTML("
+        <ul>
+          <li><b>0.71 - 1.00</b> : Excellent Clustering</li>
+          <li><b>0.51 - 0.70</b> : Good Clustering</li>
+          <li><b>0.26 - 0.50</b> : Moderate Clustering</li>
+          <li><b>Below 0.25</b> : Poor Clustering</li>
+        </ul>
+        ")
+      )
+    ),
+    
+    fluidRow(
+      box(title = "Cluster Summary Statistics (Means)",
+          width = 12,
+          DTOutput("summaryTable"))
+    ),
+    
+    fluidRow(
+      box(title = "Elbow Method (Look for the 'Bend')",
+          width = 6,
+          plotOutput("elbowPlot")),
+      
+      box(title = "Silhouette Plot (Cluster Separation)",
+          width = 6,
+          plotOutput("silPlot"))
+    ),
+    
+    fluidRow(
+      box(title = "Visualizing Clusters (PCA Reduction)",
+          width = 12,
+          plotOutput("pcaPlot"))
+    )
+  )
+)
+
+# SERVER -------------------------------------------------------------
+
+server <- function(input, output) {
+
+  scaled_data <- reactive({
+    scale(mall_data[, 3:5])
+  })
+  
+  kmeans_model <- eventReactive(input$run, {
+    set.seed(123)
+    kmeans(scaled_data(), centers = input$clusters, nstart = 25)
+  })
+  
+  clustered_df <- reactive({
+    req(kmeans_model())
+    df <- mall_data
+    df$Cluster <- as.factor(kmeans_model()$cluster)
+    df
+  })
+  
+  # Summary Table
+  output$summaryTable <- renderDT({
+    req(clustered_df())
+    clustered_df() %>%
+      group_by(Cluster) %>%
+      summarise(
+        Count = n(),
+        Avg_Age = round(mean(Age), 1),
+        Avg_Income_k = round(mean(Annual.Income..k..), 1),
+        Avg_Spending_Score = round(mean(Spending.Score..1.100.), 1)
+      )
+  })
+  
+  # Elbow Plot
+  output$elbowPlot <- renderPlot({
+    fviz_nbclust(scaled_data(), kmeans, method = "wss") +
+      ggtitle("Optimal Clusters: Elbow Method")
+  })
+  
+  # Silhouette Plot
+  output$silPlot <- renderPlot({
+    req(kmeans_model())
+    sil <- silhouette(kmeans_model()$cluster, dist(scaled_data()))
+    fviz_silhouette(sil)
+  })
+  
+  # PCA Plot
+  output$pcaPlot <- renderPlot({
+    req(kmeans_model())
+    fviz_cluster(kmeans_model(),
+                 data = scaled_data(),
+                 geom = "point",
+                 ellipse.type = "convex",
+                 ggtheme = theme_minimal(),
+                 main = "Customer Segments Visualization")
+  })
+  
+  # Value Box for Silhouette
+  output$avgSil <- renderValueBox({
+    req(kmeans_model())
+    sil <- silhouette(kmeans_model()$cluster, dist(scaled_data()))
+    avg <- round(mean(sil[, 3]), 3)
+    
+    if (avg >= 0.71) {
+      interpretation <- "Excellent Clustering"
+      box_color <- "green"
+    } else if (avg >= 0.51) {
+      interpretation <- "Good Clustering"
+      box_color <- "blue"
+    } else if (avg >= 0.26) {
+      interpretation <- "Moderate Clustering"
+      box_color <- "yellow"
+    } else {
+      interpretation <- "Poor Clustering"
+      box_color <- "red"
+    }
+    
+    valueBox(value = avg, subtitle = interpretation, icon = icon("chart-line"), color = box_color)
+  })
+  
+  output$totalObs <- renderValueBox({
+    valueBox(nrow(mall_data), "Total Customers", icon = icon("users"), color = "aqua")
+  })
+  
+  # Download handler
+  output$downloadData <- downloadHandler(
+    filename = function() { "customer_cluster_summary.csv" },
+    content = function(file) {
+      summary <- clustered_df() %>%
+        group_by(Cluster) %>%
+        summarise(across(where(is.numeric), mean))
+      write.csv(summary, file, row.names = FALSE)
+    }
+  )
+}
+
+# Run App
